@@ -1,0 +1,65 @@
+THE NUMBER IS NEVER ALONE
+Narration script, one passage per click
+
+Slide 0: The number is never alone.
+  [00-00] The number is never alone. This is a talk about why statistical understanding matters, told through ten live experiments. Every dot falling behind this title is random. The pile they make is not.
+
+Slide 1: One ball is a mystery. Ten thousand are a law.
+  [01-00] Here is a board of pegs. Each ball bounces left or right at every peg, like a coin flip. Watch one ball. Nobody can say where it will land.
+  [01-01] Now pour thousands. Each ball is still unpredictable, yet the pile takes the same shape every single time.
+  [01-02] That curve was drawn by arithmetic before a single ball fell. Statistics is the craft of knowing when you are looking at one ball, and when you are looking at the pile.
+
+Slide 2: An average can describe no one in the room.
+  [02-00] Forty-one people and their incomes. The mean and the median sit close together, and either one describes the room fairly.
+  [02-01] Now one of them becomes a billionaire. Watch the mean.
+  [02-02] The mean is now in the millions, and forty of the forty-one people earn less than it. The median never moved. When someone quotes an average, ask which average, and ask for the spread.
+
+Slide 3: The smallest samples make the loudest claims.
+  [03-00] Three hundred towns. Every one has exactly the same true rate of an illness, ten percent. The only thing that differs is how many people live there.
+  [03-01] Rank them anyway. The twelve healthiest towns and the twelve sickest towns are nearly all tiny.
+  [03-02] Nothing is different about those towns. Small counts swing wide, and large counts cannot. Before anyone explains a best or worst list, ask how many cases each entry rests on.
+
+Slide 4: A good test can still be wrong most of the time.
+  [04-00] One thousand people take a test. It catches ninety percent of real cases, and it wrongly flags nine percent of healthy people. That sounds like a good test.
+  [04-01] The condition is rare. Only ten of the thousand have it.
+  [04-02] The test flags ninety-eight people.
+  [04-03] Line them up. Only nine of the ninety-eight are sick. A positive result means about a nine percent chance, not ninety. The meaning of an alarm depends on how rare the thing is.
+
+Slide 5: The data you hold already passed a filter.
+  [05-00] In the Second World War, bombers came home covered in bullet holes like these. The question was where to add armor.
+  [05-01] The obvious answer is where the holes are. That answer is wrong. These planes took those hits and still flew home.
+  [05-02] The planes hit in the engines or the cockpit never came back to be counted. The armor goes where the holes are missing. Whenever you hold data, ask what never reached you.
+
+Slide 6: Every group can point one way while the total points the other.
+  [06-00] One hundred eighty people. The more they exercise, the higher their cholesterol. Should they stop exercising?
+  [06-01] Color them by age. Inside every single age group, more exercise goes with lower cholesterol.
+  [06-02] Older people in this group exercise more and also have higher cholesterol. Age was steering both numbers. A total can point the opposite way from every part inside it.
+
+Slide 7: After an extreme result, expect an ordinary one.
+  [07-00] One hundred twenty people take a test. Each score is part skill and part luck.
+  [07-01] Mark the top fifteen and the bottom fifteen.
+  [07-02] Now test everyone again. The top group falls back. The bottom group rises.
+  [07-03] Nobody was coached or punished in between. Their luck simply did not repeat. Before you credit a fix that followed a bad month, ask what would have happened with no fix at all.
+
+Slide 8: Look in enough places and chance will hand you a finding.
+  [08-00] Here is one study of a pill that does nothing. By the usual standard, it still has a five percent chance of looking statistically significant.
+  [08-01] So run a hundred studies of nothing. A handful light up.
+  [08-02] Report only the ones that lit up, and nothing starts to look like something. Always ask how many comparisons were made before this one was shown to you.
+
+Slide 9: Every estimate is a range wearing a single number.
+  [09-00] Sixty polls of the same country on the same day. True support is exactly fifty percent. No two polls agree.
+  [09-01] Draw each poll as the range it really is. Most ranges cover the truth. A few miss it completely.
+  [09-02] To cut the uncertainty in half, you need four times as many people. A two point lead inside a three point margin is not a lead.
+
+Slide 10: Doubling a tiny risk leaves a tiny risk.
+  [10-00] Ten thousand people. In a normal year, one of them gets the illness.
+  [10-01] Among people who eat the suspect food, it is two. Risk doubles. The headline writes itself.
+  [10-02] Here is the same fact in another frame. One extra case per ten thousand people. Both statements are true. Only one tells you what to do.
+
+Slide 11: Four questions for any number.
+  [11-00] So here are four questions for any number. First. Out of how many?
+  [11-01] Second. Compared to what?
+  [11-02] Third. Who or what never made it into the count?
+  [11-03] Fourth. What would chance alone have produced?
+  [11-04] The number is never alone. Ask who came with it.
+

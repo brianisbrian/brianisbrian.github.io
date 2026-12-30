@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The number is never alone</title>
+<meta name="claude:search" content="An interactive presentation on why statistical understanding matters. Ten live experiments run on screen: a Galton board, a draggable outlier that breaks the mean, small-sample funnel, base rates, survivorship bias on a bomber, Simpson's paradox, regression to the mean, multiple comparisons, poll margins, and relative versus absolute risk. Dark slide deck driven by arrow keys, with synthesized sound effects, ambient music, speaker notes, and a narrated auto-play mode.">
+<style>
+/* Layout: a fixed 1600x900 stage scaled to the window. Text column on the left, one live experiment on the right. */
+:root{
+  --ink:#0d1420; --panel:#17212f; --line:#2b3a52; --paper:#efe8d8; --mute:#93a0b5;
+  --amber:#f3b23e; --teal:#56c7c0; --coral:#f0705f; --blue:#8fb4ee;
+  --display:Constantia,"Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --body:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,"SF Mono",Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--paper);overflow:hidden;font-family:var(--body)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#stage{position:fixed;left:0;top:0;width:1600px;height:900px;transform-origin:0 0;pointer-events:none}
+#copy{position:absolute;left:84px;top:80px;width:560px;display:flex;flex-direction:column;gap:22px}
+#copy.wide{width:1180px}
+#kicker{font:600 15px/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--amber)}
+#title{font:400 50px/1.07 var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.wide #title{font-size:116px;line-height:.98}
+#lines{display:flex;flex-direction:column;gap:12px}
+.ln{margin:0;font-size:21px;line-height:1.4;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}
+.ln.past{opacity:.42;transform:none}
+.ln.on{opacity:1;transform:none}
+.wide .ln{font-size:30px}
+#readout .big{font:500 58px/1 var(--mono);color:var(--amber);font-variant-numeric:tabular-nums;white-space:nowrap}
+#readout .small{font-size:16px;line-height:1.4;color:var(--mute);margin-top:10px;max-width:500px}
+#controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;pointer-events:auto}
+#controls label{font-size:15px;color:var(--mute);display:flex;gap:12px;align-items:center}
+#controls output{font:600 15px var(--mono);color:var(--paper);min-width:74px}
+input[type=range]{width:220px;accent-color:var(--amber)}
+button{font:600 15px var(--body);color:var(--paper);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 16px;cursor:pointer}
+button:hover{border-color:var(--amber)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#count{position:absolute;right:80px;top:80px;font:500 15px var(--mono);color:var(--mute);letter-spacing:.1em}
+#hud{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:18px;padding:14px 22px;pointer-events:none}
+#ticks{display:flex;gap:6px;pointer-events:auto}
+#ticks button{width:26px;height:8px;padding:0;border-radius:4px;border:0;background:var(--line)}
+#ticks button.done{background:var(--mute)}
+#ticks button.here{background:var(--amber)}
+#keys{font:500 13px var(--mono);color:var(--mute);margin-left:auto}
+#nav{display:flex;gap:8px;pointer-events:auto}
+#nav button{padding:8px 14px}
+#notes{position:fixed;left:22px;right:22px;bottom:58px;max-width:900px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;font-size:17px;line-height:1.5;color:var(--paper)}
+#notes b{font:600 12px var(--mono);letter-spacing:.14em;color:var(--amber);display:block;margin-bottom:6px}
+#rotate{display:none;position:fixed;left:16px;right:16px;top:16px;background:var(--amber);color:var(--ink);font-weight:600;font-size:15px;text-align:center;padding:10px 14px;border-radius:8px}
+@media (orientation:portrait) and (max-width:600px){#rotate{display:block}}
+@media (max-height:520px),(max-width:700px){#keys{display:none}#nav{margin-left:auto}#nav button{padding:7px 11px;font-size:13px}#hud{padding:8px 12px;gap:10px}#ticks button{width:14px}#notes{font-size:12px;line-height:1.35;padding:8px 12px;bottom:44px;left:12px;right:12px}}
+@media (prefers-reduced-motion:reduce){.ln{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Live experiment for the current slide"></canvas>
+<div id="stage">
+  <div id="copy">
+    <div id="kicker"></div>
+    <h1 id="title"></h1>
+    <div id="lines"></div>
+    <div id="readout"><div class="big"></div><div class="small"></div></div>
+    <div id="controls"></div>
+  </div>
+  <div id="count"></div>
+</div>
+<div id="hud">
+  <div id="ticks"></div>
+  <div id="keys">arrows move, P plays with voice, M sound, R reruns, N notes, F full screen</div>
+  <div id="nav"><button id="play">Play</button><button id="mute">Sound on</button><button id="prev" aria-label="Previous">&larr;</button><button id="next" aria-label="Next">&rarr;</button></div>
+</div>
+<div id="notes" hidden></div>
+<div id="rotate">Turn your phone sideways for the full view</div>
+
+<script>
+'use strict';
+/* ---------- setup ---------- */
+const W=1600,H=900,R={x:700,y:110,w:820,h:690};
+const rootStyle=getComputedStyle(document.documentElement);
+const tok=n=>rootStyle.getPropertyValue(n).trim();
+const INK=tok('--ink'),PANEL=tok('--panel'),LINE=tok('--line'),PAPER=tok('--paper'),MUTE=tok('--mute'),
+      AMBER=tok('--amber'),TEAL=tok('--teal'),CORAL=tok('--coral'),BLUE=tok('--blue');
+const MONO='"Cascadia Mono","Cascadia Code",Consolas,Menlo,monospace';
+const BODY='"Segoe UI",system-ui,-apple-system,Arial,sans-serif';
+const DISPLAY='Constantia,"Palatino Linotype",Georgia,serif';
+
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const stage=document.getElementById('stage');
+let S=1,OX=0,OY=0,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const w=window.innerWidth,h=window.innerHeight;
+  cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);
+  S=Math.min(w/W,h/H);OX=(w-W*S)/2;OY=(h-H*S)/2;
+  stage.style.transform='translate('+OX+'px,'+OY+'px) scale('+S+')';
+}
+window.addEventListener('resize',resize);resize();
+
+/* ---------- helpers ---------- */
+function rng(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(u===0)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283185307*r())}
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const chase=(v,t,dt,k)=>v+(t-v)*Math.min(1,dt*(k||6));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+function money(v){
+  if(v>=1e9)return '$'+(v/1e9).toFixed(2)+'B';
+  if(v>=1e6)return '$'+(v/1e6).toFixed(1)+'M';
+  return '$'+fmt(Math.round(v/100)*100);
+}
+function phi(z){ // standard normal CDF
+  const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2);
+  const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));
+  return z>0?1-p:p;
+}
+function ols(pts){
+  const mx=mean(pts.map(p=>p.x)),my=mean(pts.map(p=>p.y));
+  let a=0,b=0;for(const p of pts){a+=(p.x-mx)*(p.y-my);b+=(p.x-mx)*(p.x-mx)}
+  const m=a/b;return {m:m,b:my-m*mx};
+}
+function T(c,s,x,y,o){
+  o=o||{};
+  c.font=(o.w||400)+' '+(o.size||15)+'px '+(o.mono?MONO:o.display?DISPLAY:BODY);
+  c.fillStyle=o.color||PAPER;c.globalAlpha=o.a==null?1:o.a;
+  c.textAlign=o.align||'left';c.textBaseline=o.base||'alphabetic';
+  c.fillText(s,x,y);c.globalAlpha=1;
+}
+function dot(c,x,y,r,color,a){c.globalAlpha=a==null?1:a;c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,6.2832);c.fill();c.globalAlpha=1}
+function seg(c,x1,y1,x2,y2,color,w,a,dash){
+  c.globalAlpha=a==null?1:a;c.strokeStyle=color;c.lineWidth=w||1;c.setLineDash(dash||[]);
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.setLineDash([]);c.globalAlpha=1;
+}
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+
+/* ---------- sound: everything is synthesized in the page, no audio files ---------- */
+const AU={ctx:null,on:true,master:null,fx:null,mus:null,musIn:null,noiseBuf:null,dr:null,drG:null,lastTick:0,lastThud:0,chordI:0,nextChord:0};
+function audioStart(){
+  if(AU.ctx){if(AU.ctx.state==='suspended')AU.ctx.resume().catch(()=>{});return}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  try{
+    const c=new C();AU.ctx=c;
+    const comp=c.createDynamicsCompressor();comp.connect(c.destination);
+    AU.master=c.createGain();AU.master.gain.value=AU.on?1:0;AU.master.connect(comp);
+    const delay=c.createDelay(1);delay.delayTime.value=0.37;
+    const fb=c.createGain();fb.gain.value=0.38;delay.connect(fb);fb.connect(delay);
+    const dOut=c.createGain();dOut.gain.value=0.5;delay.connect(dOut);dOut.connect(AU.master);
+    AU.fx=c.createGain();AU.fx.gain.value=0.9;AU.fx.connect(AU.master);
+    const send=c.createGain();send.gain.value=0.22;AU.fx.connect(send);send.connect(delay);
+    AU.mus=c.createGain();AU.mus.gain.value=0.0001;AU.mus.connect(AU.master);AU.mus.connect(delay);
+    AU.mus.gain.setTargetAtTime(0.5,c.currentTime,2.5);
+    AU.musIn=c.createBiquadFilter();AU.musIn.type='lowpass';AU.musIn.frequency.value=1500;AU.musIn.connect(AU.mus);
+    AU.noiseBuf=c.createBuffer(1,c.sampleRate,c.sampleRate);
+    const d=AU.noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    AU.dr=c.createOscillator();AU.dr.type='triangle';AU.dr.frequency.value=120;
+    const drF=c.createBiquadFilter();drF.type='lowpass';drF.frequency.value=900;
+    AU.drG=c.createGain();AU.drG.gain.value=0;AU.dr.connect(drF);drF.connect(AU.drG);AU.drG.connect(AU.fx);AU.dr.start();
+    AU.nextChord=c.currentTime+0.2;musicTick();setInterval(musicTick,400);
+  }catch(e){AU.ctx=null}
+}
+function tone(freq,dur,type,vol,when,dest){
+  const c=AU.ctx;if(!c||!AU.on)return;
+  const t=c.currentTime+(when||0),o=c.createOscillator(),g=c.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(freq,t);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(dest||AU.fx);o.start(t);o.stop(t+dur+0.05);
+}
+function noise(dur,vol,type,f0,f1,when){
+  const c=AU.ctx;if(!c||!AU.on)return;
+  const t=c.currentTime+(when||0),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=AU.noiseBuf;s.loop=true;f.type=type;f.Q.value=1.1;
+  f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+dur*0.35);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  s.connect(f);f.connect(g);g.connect(AU.fx);s.start(t);s.stop(t+dur+0.05);
+}
+const PENTA=[0,2,4,7,9,12,14,16,19,21,24,26,28];
+const sfx={
+  tick(k){const c=AU.ctx;if(!c||c.currentTime-AU.lastTick<0.03)return;AU.lastTick=c.currentTime;tone(293.66*Math.pow(2,PENTA[clamp(k|0,0,12)]/12),0.16,'sine',0.05)},
+  ping(k){tone(880*Math.pow(2,PENTA[clamp(k|0,0,12)]/12),0.7,'sine',0.07);tone(1760,0.4,'sine',0.02)},
+  thud(v){const c=AU.ctx;if(!c||c.currentTime-AU.lastThud<0.07)return;AU.lastThud=c.currentTime;noise(0.09,v,'lowpass',240)},
+  whoosh(d){noise(d,0.07,'bandpass',300,2600)},
+  chime(a,b){tone(a,0.3,'sine',0.045);tone(b,0.45,'sine',0.04,0.09)},
+  bell(f){tone(f,2.2,'sine',0.07);tone(f*2,1.6,'sine',0.025);tone(f*3,1.1,'sine',0.012)},
+  stamp(){
+    const c=AU.ctx;if(!c||!AU.on)return;
+    const t=c.currentTime+0.1,o=c.createOscillator(),g=c.createGain();
+    o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(38,t+0.35);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.6,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.5);
+    o.connect(g);g.connect(AU.fx);o.start(t);o.stop(t+0.6);
+    noise(0.14,0.3,'lowpass',500,0,0.1);
+  },
+  drone(f,v){const c=AU.ctx;if(!c)return;if(f>0)AU.dr.frequency.setTargetAtTime(f,c.currentTime,0.05);AU.drG.gain.setTargetAtTime(AU.on?v:0,c.currentTime,0.08)},
+  step(){this.chime(659.25,880)},
+  scene(){this.whoosh(0.5);tone(110,0.9,'sine',0.07)}
+};
+/* music: a slow four-chord pad with a few high notes scattered over it */
+const CHORDS=[[146.83,220,261.63,329.63,349.23],[116.54,174.61,220,293.66,349.23],[174.61,261.63,329.63,392,440],[130.81,196,246.94,293.66,392]];
+function musicTick(){
+  const c=AU.ctx;if(!c)return;
+  while(AU.nextChord<c.currentTime+1){
+    const ch=CHORDS[AU.chordI++%CHORDS.length],t=AU.nextChord;
+    for(const f of ch)for(const det of [-5,6]){
+      const o=c.createOscillator(),g=c.createGain();
+      o.type=det<0?'sine':'triangle';o.frequency.value=f;o.detune.value=det;
+      g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.035,t+3);g.gain.setValueAtTime(0.035,t+7);g.gain.linearRampToValueAtTime(0.0001,t+11);
+      o.connect(g);g.connect(AU.musIn);o.start(t);o.stop(t+11.2);
+    }
+    for(let i=0;i<3;i++){
+      const f=ch[1+Math.floor(Math.random()*4)]*(Math.random()<0.5?2:4),tt=t+1+Math.random()*6.5;
+      const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,tt);g.gain.exponentialRampToValueAtTime(0.03,tt+0.02);g.gain.exponentialRampToValueAtTime(0.0001,tt+2.6);
+      o.connect(g);g.connect(AU.musIn);o.start(tt);o.stop(tt+2.7);
+    }
+    AU.nextChord+=8;
+  }
+}
+function setSound(on){
+  AU.on=on;
+  if(AU.ctx)AU.master.gain.setTargetAtTime(on?1:0,AU.ctx.currentTime,0.05);
+  const b=document.getElementById('mute');if(b)b.textContent=on?'Sound on':'Sound off';
+}
+window.addEventListener('keydown',audioStart,true);
+window.addEventListener('pointerdown',audioStart,true);
+['pointerup','touchend','click'].forEach(ev=>window.addEventListener(ev,audioStart,true));
+// ask iOS to treat this as media playback, so the ringer switch does not silence it
+try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+
+const scenes=[];
+
+/* ---------- shared backdrop: samples raining into a bell ---------- */
+function makeRain(seed){
+  const NB=100,bins=new Float32Array(NB),parts=[],r=rng(seed);
+  function sample(){let s=0;for(let j=0;j<8;j++)s+=r();return 0.5+(s/8-0.5)*1.55}
+  function bin(u){return clamp(Math.floor(u*NB),0,NB-1)}
+  for(let i=0;i<2600;i++)bins[bin(sample())]++;
+  return {draw(c,dt,baseY,maxH){
+    for(let k=0;k<4;k++)parts.push({u:sample(),y:-10-r()*80,v:220+r()*160});
+    let mx=1;for(let i=0;i<NB;i++)if(bins[i]>mx)mx=bins[i];
+    const bw=W/NB,g=c.createLinearGradient(0,baseY-maxH,0,baseY);
+    g.addColorStop(0,'rgba(243,178,62,.95)');g.addColorStop(1,'rgba(243,178,62,.10)');
+    c.fillStyle=g;c.beginPath();
+    for(let i=0;i<NB;i++){const h=bins[i]/mx*maxH;if(h>0.5)c.rect(i*bw+2,baseY-h,bw-4,h)}
+    c.fill();
+    c.fillStyle=PAPER;c.globalAlpha=.45;c.beginPath();
+    for(let i=parts.length-1;i>=0;i--){
+      const p=parts[i];p.v+=700*dt;p.y+=p.v*dt;
+      const b=bin(p.u);
+      if(p.y>=baseY-bins[b]/mx*maxH){bins[b]++;parts[i]=parts[parts.length-1];parts.pop();continue}
+      c.rect(p.u*W-1.5,p.y-1.5,3,3);
+    }
+    c.fill();c.globalAlpha=1;
+    seg(c,0,baseY+.5,W,baseY+.5,LINE,1);
+  }};
+}
+
+/* ---------- 0. cover ---------- */
+(function(){
+  const rain=makeRain(11);
+  scenes.push({
+    wide:true,kicker:'A talk in ten live experiments',title:'The number is never alone.',
+    lines:['Why statistical understanding matters. Press Play to watch it, or use the arrows.'],
+    notes:'Every dot falling behind this title is random. The pile they make is not. That gap, between one unpredictable thing and many predictable things, is the whole subject.',
+    readout(){return ['','The narration is an AI-generated voice.']},
+    draw(c,dt){rain.draw(c,dt,H-70,290)}
+  });
+})();
+
+/* ---------- 1. Galton board ---------- */
+(function(){
+  const ROWS=12,DX=46,DY=30,cx=R.x+R.w/2,y0=R.y+56,binsTop=y0+ROWS*DY+6,floor=R.y+R.h-50;
+  const binom=[1,12,66,220,495,792,924,792,495,220,66,12,1];
+  const st={balls:[],counts:new Array(ROWS+1).fill(0),total:0,acc:0,curve:0,r:rng(3)};
+  function reset(){st.balls.length=0;st.counts.fill(0);st.total=0;st.acc=1}
+  function spawn(speed){
+    const ks=[0];let k=0;
+    for(let i=0;i<ROWS;i++){if(st.r()<0.5)k++;ks.push(k)}
+    st.balls.push({p:-1.4,ks:ks,speed:speed});
+  }
+  scenes.push({
+    kicker:'Chance has a shape',title:'One ball is a mystery. Ten thousand are a law.',
+    lines:['Each ball bounces left or right at every peg, a coin flip each time. Nobody can say where this one lands.',
+           'Pour thousands and the pile takes the same shape every time.',
+           'The curve was drawn by arithmetic before a single ball fell.'],
+    notes:'This is a Galton board. Twelve coin flips per ball. I cannot predict one ball, and I can predict the pile almost exactly. Statistics is the craft of knowing which of those two situations you are in.',
+    action:{label:'Pour again',fn:reset},
+    enter(){reset()},
+    readout(){return [fmt(st.total),'balls landed']},
+    draw(c,dt,t,step){
+      if(step===0){st.acc+=dt;if(st.acc>0.55){st.acc=0;spawn(5)}}
+      else if(st.total+st.balls.length<3000){for(let i=0;i<10;i++)spawn(12+st.r()*5)}
+      let mx=1;for(const n of st.counts)if(n>mx)mx=n;
+      const unit=Math.min(8,(floor-binsTop-16)/mx);
+      // pegs
+      c.fillStyle=MUTE;c.globalAlpha=.6;c.beginPath();
+      for(let i=0;i<ROWS;i++)for(let j=0;j<=i;j++){const x=cx+(j-i/2)*DX,y=y0+i*DY;c.moveTo(x+3,y);c.arc(x,y,3,0,6.2832)}
+      c.fill();c.globalAlpha=1;
+      // bins
+      for(let b=0;b<=ROWS;b++){
+        const x=cx+(b-ROWS/2)*DX,h=st.counts[b]*unit;
+        c.fillStyle=AMBER;c.globalAlpha=.9;c.fillRect(x-18,floor-h,36,h);c.globalAlpha=1;
+        seg(c,x-23,binsTop+4,x-23,floor,LINE,1);
+        if(b===ROWS)seg(c,x+23,binsTop+4,x+23,floor,LINE,1);
+      }
+      seg(c,cx-ROWS/2*DX-23,floor+.5,cx+ROWS/2*DX+23,floor+.5,MUTE,1);
+      // predicted curve
+      st.curve=chase(st.curve,step>=2?1:0,dt,3);
+      if(st.curve>0.01&&st.total>0){
+        c.globalAlpha=st.curve;c.strokeStyle=TEAL;c.lineWidth=3;c.beginPath();
+        const pts=binom.map((v,b)=>[cx+(b-ROWS/2)*DX,floor-st.total*v/4096*unit]);
+        c.moveTo(pts[0][0]-30,floor-1);
+        for(let i=0;i<pts.length-1;i++){const mxp=(pts[i][0]+pts[i+1][0])/2,myp=(pts[i][1]+pts[i+1][1])/2;c.quadraticCurveTo(pts[i][0],pts[i][1],mxp,myp)}
+        c.quadraticCurveTo(pts[12][0],pts[12][1],pts[12][0]+30,floor-1);
+        c.stroke();c.globalAlpha=1;
+        T(c,'what the arithmetic predicts',cx+150,binsTop+40,{size:15,color:TEAL,a:st.curve});
+      }
+      // balls
+      c.fillStyle=PAPER;c.beginPath();
+      for(let i=st.balls.length-1;i>=0;i--){
+        const b=st.balls[i];b.p+=b.speed*dt;
+        let x,y;
+        if(b.p<0){x=cx;y=y0-9+b.p*46}
+        else if(b.p<ROWS){
+          const k=Math.floor(b.p),f=b.p-k;
+          const xa=cx+(b.ks[k]-k/2)*DX,xb=cx+(b.ks[k+1]-(k+1)/2)*DX;
+          x=lerp(xa,xb,f);y=y0+(k+f)*DY-9-Math.sin(Math.PI*f)*7;
+        }else{
+          const k=b.ks[ROWS];x=cx+(k-ROWS/2)*DX;y=y0+ROWS*DY-9+(b.p-ROWS)*DY*1.3;
+          if(y>=floor-st.counts[k]*unit-4){sfx.tick(k);st.counts[k]++;st.total++;st.balls[i]=st.balls[st.balls.length-1];st.balls.pop();continue}
+        }
+        c.moveTo(x+4,y);c.arc(x,y,4,0,6.2832);
+      }
+      c.fill();
+    }
+  });
+})();
+
+/* ---------- 2. the mean and the outlier ---------- */
+(function(){
+  const x0=R.x+10,x1=R.x+R.w-10,ay=R.y+470,LIN=0.70,CAP=150000,DEC=3.824;
+  const incomeOf=t=>t<=LIN?t/LIN*CAP:CAP*Math.pow(10,(t-LIN)/(1-LIN)*DEC);
+  const tOf=v=>v<=CAP?v/CAP*LIN:LIN+(1-LIN)*Math.log10(v/CAP)/DEC;
+  const X=t=>x0+t*(x1-x0);
+  const st={others:[],pos:[],t:0,mt:0,auto:false,drag:false};
+  (function build(){
+    const r=rng(8);
+    for(let i=0;i<40;i++)st.others.push(clamp(Math.exp(Math.log(52000)+0.45*gauss(r)),16000,140000));
+    const sorted=st.others.slice().sort((a,b)=>a-b),cols={};
+    st.pos=sorted.map(v=>{const key=Math.round(X(tOf(v))/15),n=(cols[key]=(cols[key]||0)+1);return {x:key*15,y:ay-34-(n-1)*15}});
+  })();
+  const START=tOf(58000);
+  function stats(){
+    const me=incomeOf(st.t),all=st.others.concat([me]).sort((a,b)=>a-b);
+    const m=mean(all);
+    return {mean:m,median:all[20],below:all.filter(v=>v<m).length,me:me};
+  }
+  scenes.push({
+    kicker:'Averages',title:'An average can describe no one in the room.',
+    lines:['Forty-one people and their incomes. The mean and the median sit side by side.',
+           'One of them becomes a billionaire. Drag the amber dot yourself.',
+           'The mean left the building. The median never moved, and it still describes the room.'],
+    notes:'Ask which average a number is before you repeat it. A mean is a balance point, so one extreme value can drag it anywhere. When someone quotes an average salary, cost, or wait time, ask for the median and the spread.',
+    enter(){st.t=START;st.mt=tOf(stats().mean);st.auto=false;st.drag=false},
+    onStep(s){st.auto=s>=1;if(s===0)st.t=START},
+    down(x,y){if(Math.hypot(x-X(st.t),y-ay)<34){st.drag=true;st.auto=false;return true}return false},
+    move(x){if(st.drag)st.t=clamp((x-x0)/(x1-x0),0.03,1)},
+    up(){st.drag=false},
+    readout(){const s=stats();return [money(s.mean),'the mean. '+s.below+' of 41 people earn less than it.']},
+    draw(c,dt,t){
+      if(st.auto&&!st.drag)st.t=chase(st.t,1,dt,0.9);
+      const s=stats();st.mt=chase(st.mt,tOf(s.mean),dt,8);
+      const moving=st.drag||Math.abs(tOf(s.mean)-st.mt)>0.003;sfx.drone(moving?120*Math.pow(2,st.mt*3):0,moving?0.05:0);
+      // off-chart zone
+      const zx=X(LIN);
+      c.save();c.beginPath();c.rect(zx,ay-330,x1-zx,330);c.clip();
+      c.strokeStyle=PAPER;c.globalAlpha=.07;c.lineWidth=1;c.beginPath();
+      for(let k=-340;k<x1-zx;k+=14){c.moveTo(zx+k,ay);c.lineTo(zx+k+330,ay-330)}
+      c.stroke();c.restore();c.globalAlpha=1;
+      T(c,'scale compressed: each step is 10 times more',x1,ay+100,{size:13,color:MUTE,align:'right'});
+      // axis
+      seg(c,x0,ay,x1,ay,MUTE,1.5);
+      [0,50000,100000,150000,1e6,1e7,1e8,1e9].forEach(v=>{
+        const x=X(tOf(v));seg(c,x,ay,x,ay+8,MUTE,1);
+        T(c,v===0?'$0':v<1e6?'$'+v/1000+'k':v<1e9?'$'+v/1e6+'M':'$1B',x,ay+26,{size:13,color:MUTE,align:'center',mono:true});
+      });
+      // people
+      c.fillStyle=PAPER;c.globalAlpha=.8;c.beginPath();
+      for(const p of st.pos){c.moveTo(p.x+6,p.y);c.arc(p.x,p.y,6,0,6.2832)}
+      c.fill();c.globalAlpha=1;
+      // markers
+      const xm=X(tOf(s.median)),xa=X(st.mt);
+      seg(c,xm,ay-250,xm,ay,TEAL,2);
+      T(c,'median '+money(s.median),xm,ay-262,{size:15,color:TEAL,align:'center',mono:true,w:600});
+      seg(c,xa,ay-296,xa,ay,CORAL,2);
+      T(c,'mean '+money(s.mean),clamp(xa,x0+90,x1-90),ay-308,{size:15,color:CORAL,align:'center',mono:true,w:600});
+      // the draggable person
+      const px=X(st.t),pulse=0.5+0.5*Math.sin(t*4);
+      c.strokeStyle=AMBER;c.globalAlpha=.25+.35*pulse;c.lineWidth=2;c.beginPath();c.arc(px,ay,18+pulse*5,0,6.2832);c.stroke();c.globalAlpha=1;
+      dot(c,px,ay,12,AMBER);
+      T(c,money(s.me),clamp(px,x0+50,x1-50),ay+52,{size:15,color:AMBER,align:'center',mono:true,w:600});
+      if(!st.drag&&st.t<0.5)T(c,'drag me to the right',px,ay+74,{size:14,color:AMBER,a:.8,align:'center'});
+    }
+  });
+})();
+
+/* ---------- 3. small samples: the funnel ---------- */
+(function(){
+  const P=0.10,NMIN=50,NMAX=20000,L0=Math.log10(NMIN),L1=Math.log10(NMAX);
+  const px=n=>R.x+70+(Math.log10(n)-L0)/(L1-L0)*(R.w-100);
+  const py=v=>R.y+R.h-70-clamp(v,0,0.25)/0.25*(R.h-130);
+  const st={towns:[],seed:4,hi:0,env:0,small:0};
+  function sample(first){
+    const r=rng(st.seed);
+    for(let i=0;i<300;i++){
+      const n=first?Math.round(NMIN*Math.pow(NMAX/NMIN,r())):st.towns[i].n;
+      if(first)st.towns.push({n:n,y:py(P)});else r();
+      let k=0;
+      if(n<=400){for(let j=0;j<n;j++)if(r()<P)k++}
+      else k=Math.round(n*P+Math.sqrt(n*P*(1-P))*gauss(r));
+      st.towns[i].rate=k/n;
+    }
+    const s=st.towns.slice().sort((a,b)=>b.rate-a.rate);
+    s.forEach((tn,i)=>tn.g=i<12?1:i>=288?2:0);
+    st.small=st.towns.filter(tn=>tn.g&&tn.n<500).length;
+  }
+  sample(true);
+  scenes.push({
+    kicker:'Small samples',title:'The smallest samples make the loudest claims.',
+    lines:['Three hundred towns. Every one has the same true rate of an illness: 10%.',
+           'Rank them anyway. The 12 best and the 12 worst towns are nearly all tiny.',
+           'Nothing is different about those towns. Small counts swing wide and large counts cannot.'],
+    notes:'The real version of this is kidney cancer rates by county, where the lowest and the highest rates both sit in small rural counties. Before anyone explains a best or worst list, ask how many cases each entry rests on.',
+    action:{label:'Resample every town',fn(){st.seed++;sample(false)}},
+    readout(_,step){return step>=1?[st.small+' of 24','extreme towns have fewer than 500 people']:['10%','the true rate in every town']},
+    draw(c,dt,t,step){
+      st.hi=chase(st.hi,step>=1?1:0,dt,4);st.env=chase(st.env,step>=2?1:0,dt,3);
+      const xa=R.x+70,xb=R.x+R.w-30,yb=py(0);
+      seg(c,xa,yb,xb,yb,MUTE,1.5);seg(c,xa,yb,xa,py(0.25),MUTE,1.5);
+      [50,500,5000,20000].forEach(n=>{seg(c,px(n),yb,px(n),yb+8,MUTE,1);T(c,fmt(n),px(n),yb+26,{size:13,color:MUTE,align:'center',mono:true})});
+      T(c,'people in the town',(xa+xb)/2,yb+52,{size:14,color:MUTE,align:'center'});
+      [0,0.05,0.10,0.15,0.20,0.25].forEach(v=>{seg(c,xa-8,py(v),xa,py(v),MUTE,1);T(c,Math.round(v*100)+'%',xa-14,py(v)+5,{size:13,color:MUTE,align:'right',mono:true})});
+      T(c,'observed rate',xa-4,py(0.25)-18,{size:14,color:MUTE});
+      seg(c,xa,py(P),xb,py(P),TEAL,1.5,.8,[6,6]);
+      T(c,'true rate',xb,py(P)-8,{size:13,color:TEAL,align:'right'});
+      if(st.env>0.01){
+        c.globalAlpha=st.env*.9;c.strokeStyle=AMBER;c.lineWidth=2;
+        for(const sgn of [1,-1]){
+          c.beginPath();
+          for(let i=0;i<=80;i++){const n=NMIN*Math.pow(NMAX/NMIN,i/80),v=P+sgn*2*Math.sqrt(P*(1-P)/n);if(i)c.lineTo(px(n),py(v));else c.moveTo(px(n),py(v))}
+          c.stroke();
+        }
+        c.globalAlpha=1;
+        T(c,'the range chance alone allows',px(900),py(0.15),{size:14,color:AMBER,a:st.env});
+      }
+      for(const tn of st.towns){
+        tn.y=chase(tn.y,py(tn.rate),dt,7);
+        const x=px(tn.n);
+        if(tn.g&&st.hi>0.01){dot(c,x,tn.y,3.5+3*st.hi,tn.g===1?CORAL:TEAL,1)}
+        else dot(c,x,tn.y,3.5,PAPER,.55-.25*st.hi);
+      }
+      if(st.hi>0.5){
+        T(c,'12 highest',px(175),py(0.215),{size:14,color:CORAL,w:600,a:st.hi});
+        T(c,'12 lowest',px(175),py(0.022),{size:14,color:TEAL,w:600,a:st.hi});
+      }
+    }
+  });
+})();
+
+/* ---------- 4. base rates ---------- */
+(function(){
+  const COLS=40,SP=20,gx=R.x+20,gy=R.y+70,PREV=[0.001,0.005,0.01,0.02,0.05,0.10,0.20,0.30];
+  const st={dots:[],pi:2,g:0};
+  (function build(){
+    const r=rng(12),rank=[];
+    for(let i=0;i<1000;i++)rank.push(i);
+    for(let i=999;i>0;i--){const j=Math.floor(r()*(i+1)),tmp=rank[i];rank[i]=rank[j];rank[j]=tmp}
+    for(let i=0;i<1000;i++){const hx=gx+(i%COLS)*SP,hy=gy+Math.floor(i/COLS)*SP;st.dots.push({hx:hx,hy:hy,x:hx,y:hy,rank:rank[i],a:.4,r:5})}
+  })();
+  function counts(){
+    const sick=Math.round(1000*PREV[st.pi]),tp=Math.round(sick*0.9),fp=Math.round((1000-sick)*0.09);
+    return {sick:sick,tp:tp,fp:fp,flagged:tp+fp,ppv:tp/(tp+fp)};
+  }
+  const pct=v=>(v*100<10?(v*100).toFixed(1).replace(/\.0$/,''):Math.round(v*100))+'%';
+  scenes.push({
+    kicker:'Base rates',title:'A good test can still be wrong most of the time.',
+    lines:['1,000 people take a test. It catches 90% of real cases and wrongly flags 9% of healthy people.',
+           'The condition is rare. The coral dots are the people who really have it.',
+           'The test flags everyone with an amber ring.',
+           'Line up the flagged. Most are healthy. Now change how common the condition is.'],
+    notes:'The accuracy of a test and the meaning of a positive result are different numbers. The second one depends on how rare the thing is. This applies to medical screening, fraud alerts, defect inspections, and any alarm that scans a mostly healthy population.',
+    controls:'<label for="prev-range">How common it is <input id="prev-range" type="range" min="0" max="7" step="1" value="2"><output id="prev-out">1%</output></label>',
+    bind(el){
+      const inp=el.querySelector('#prev-range'),out=el.querySelector('#prev-out');
+      inp.value=st.pi;out.textContent=pct(PREV[st.pi]);
+      inp.addEventListener('input',()=>{st.pi=+inp.value;out.textContent=pct(PREV[st.pi]);sfx.tick(st.pi+3)});
+    },
+    readout(_,step){
+      const k=counts();
+      if(step<3)return [fmt(k.sick)+' sick',step<2?'out of 1,000 people tested':k.flagged+' people flagged by the test'];
+      return [Math.round(k.ppv*100)+'%','chance a flagged person is sick: '+k.tp+' of '+k.flagged+', when '+pct(PREV[st.pi])+' of people have it'];
+    },
+    draw(c,dt,t,step){
+      const k=counts(),gather=step>=3;
+      const cols=20,bw=cols*27,bx=R.x+(R.w-bw)/2+13,by=R.y+110;
+      T(c,'has the condition: '+k.sick,gx+18,R.y+34,{size:15,color:CORAL,a:step>=1?1:.25,mono:true});
+      dot(c,gx+4,R.y+29,5,CORAL,step>=1?1:.25);
+      T(c,'flagged by the test: '+k.flagged,gx+308,R.y+34,{size:15,color:AMBER,a:step>=2?1:.25,mono:true});
+      c.globalAlpha=step>=2?1:.25;c.strokeStyle=AMBER;c.lineWidth=2;c.beginPath();c.arc(gx+292,R.y+29,6,0,6.2832);c.stroke();c.globalAlpha=1;
+      for(const d of st.dots){
+        const sick=d.rank<k.sick,tp=d.rank<k.tp,fp=d.rank>=k.sick&&d.rank<k.sick+k.fp,flag=tp||fp;
+        let tx=d.hx,ty=d.hy,ta=.4,tr=5;
+        if(gather){
+          if(flag){const i=tp?d.rank:k.tp+(d.rank-k.sick);tx=bx+(i%cols)*27;ty=by+Math.floor(i/cols)*27;ta=1;tr=8}
+          else ta=.07;
+        }
+        d.x=chase(d.x,tx,dt,5);d.y=chase(d.y,ty,dt,5);d.a=chase(d.a,ta,dt,5);d.r=chase(d.r,tr,dt,5);
+        const showSick=sick&&step>=1;
+        dot(c,d.x,d.y,d.r,showSick?CORAL:PAPER,showSick?Math.max(d.a,gather&&!flag?.35:1):d.a);
+        if(flag&&step>=2){c.strokeStyle=AMBER;c.lineWidth=2;c.beginPath();c.arc(d.x,d.y,d.r+3.5,0,6.2832);c.stroke()}
+      }
+    }
+  });
+})();
+
+/* ---------- 5. survivorship ---------- */
+(function(){
+  const PC={x:R.x+R.w/2,y:R.y+R.h/2+6};
+  const wing=[[-30,-75],[-335,5],[-335,48],[-30,38]],tail=[[-18,188],[-118,232],[-118,258],[-18,248]],engX=[110,215];
+  const le=ax=>-75+(ax-30)/305*80;
+  function inPoly(p,x,y){let inside=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)inside=!inside}return inside}
+  const inFus=(x,y)=>x*x/(34*34)+y*y/(250*250)<=1;
+  function inEng(x,y){const ax=Math.abs(x);for(const e of engX){const l=le(e);if(Math.abs(ax-e)<=16&&y>=l-42&&y<=l+26)return true}return false}
+  const inPlane=(x,y)=>inFus(x,y)||inPoly(wing,-Math.abs(x),y)||inPoly(tail,-Math.abs(x),y)||inEng(x,y);
+  const vital=(x,y)=>inEng(x,y)||(inFus(x,y)&&y<-150);
+  const st={seen:[],unseen:[],shown:0,v:0,g:0};
+  (function build(){
+    const r=rng(19);
+    for(let i=0;i<90000&&(st.seen.length<240||st.unseen.length<70);i++){
+      const x=(r()-.5)*680,y=-255+r()*520;
+      if(!inPlane(x,y))continue;
+      if(vital(x,y)){if(st.unseen.length<70)st.unseen.push([x,y])}
+      else if(st.seen.length<240)st.seen.push([x,y]);
+    }
+  })();
+  function shape(c){
+    for(const sx of [1,-1]){
+      c.beginPath();wing.forEach((p,i)=>i?c.lineTo(p[0]*sx,p[1]):c.moveTo(p[0]*sx,p[1]));c.closePath();c.fill();c.stroke();
+      c.beginPath();tail.forEach((p,i)=>i?c.lineTo(p[0]*sx,p[1]):c.moveTo(p[0]*sx,p[1]));c.closePath();c.fill();c.stroke();
+      for(const e of engX){rrect(c,e*sx-16,le(e)-42,32,68,10);c.fill();c.stroke()}
+    }
+    c.beginPath();c.ellipse(0,0,34,250,0,0,6.2832);c.fill();c.stroke();
+  }
+  scenes.push({
+    kicker:'Survivorship',title:'The data you hold already passed a filter.',
+    lines:['Bombers come home with holes like these. Where would you add armor?',
+           'Not where the holes are. Those planes took the hit and still flew home.',
+           'The planes hit in the engines or cockpit never came back to be counted. Armor goes where the holes are missing.'],
+    notes:'This is Abraham Wald and the Statistical Research Group in 1943. The lesson travels: successful companies, surviving customers, completed surveys, and records that made it into the system are all samples that passed a filter. Ask what never reached you.',
+    enter(){st.shown=0},
+    readout(_,step){return step>=2?['0','holes ever logged on an engine or cockpit, because those planes were lost']:[fmt(Math.min(st.shown,240)),'bullet holes logged on returning aircraft']},
+    draw(c,dt,t,step){
+      const before=Math.floor(st.shown);st.shown=Math.min(240,st.shown+dt*70);if(Math.floor(st.shown)>before)sfx.thud(0.06);
+      st.v=chase(st.v,step>=1?1:0,dt,4);st.g=chase(st.g,step>=2?1:0,dt,3);
+      c.save();c.translate(PC.x,PC.y);
+      c.fillStyle=PANEL;c.strokeStyle=MUTE;c.lineWidth=1.5;c.globalAlpha=1;shape(c);
+      c.fillStyle=LINE;c.beginPath();c.ellipse(0,-196,17,30,0,0,6.2832);c.fill();
+      if(st.v>0.01){
+        const pulse=.55+.45*Math.sin(t*3.5);
+        c.globalAlpha=st.v*pulse;c.strokeStyle=AMBER;c.lineWidth=2.5;c.setLineDash([7,6]);
+        for(const sx of [1,-1])for(const e of engX){rrect(c,e*sx-24,le(e)-50,48,84,12);c.stroke()}
+        c.beginPath();c.ellipse(0,-200,46,62,0,0,6.2832);c.stroke();
+        c.setLineDash([]);c.globalAlpha=1;
+      }
+      for(let i=0;i<Math.floor(st.shown);i++)dot(c,st.seen[i][0],st.seen[i][1],3.6,CORAL,.95);
+      if(st.g>0.01){
+        c.strokeStyle=PAPER;c.lineWidth=1.6;c.globalAlpha=st.g*.9;
+        const n=Math.floor(st.unseen.length*st.g);
+        for(let i=0;i<n;i++){c.beginPath();c.arc(st.unseen[i][0],st.unseen[i][1],4.2,0,6.2832);c.stroke()}
+        c.globalAlpha=1;
+      }
+      c.restore();
+      const ly=R.y+R.h-8;
+      dot(c,R.x+40,ly-5,3.6,CORAL);T(c,'hole on a plane that returned',R.x+54,ly,{size:14,color:MUTE});
+      c.strokeStyle=PAPER;c.lineWidth=1.6;c.globalAlpha=.35+.65*st.g;c.beginPath();c.arc(R.x+330,ly-5,4.2,0,6.2832);c.stroke();c.globalAlpha=1;
+      T(c,'hit on a plane that was lost',R.x+344,ly,{size:14,color:MUTE,a:.35+.65*st.g});
+      if(st.v>0.3)T(c,'armor here',PC.x+262,PC.y-112,{size:16,color:AMBER,w:600,a:st.v});
+    }
+  });
+})();
+
+/* ---------- 6. Simpson's paradox ---------- */
+(function(){
+  const X=v=>R.x+80+v/11*(R.w-120),Y=v=>R.y+R.h-74-(v-130)/170*(R.h-140);
+  const names=['age 20 to 34','age 35 to 49','age 50 to 64','age 65 and up'],cols=[TEAL,BLUE,AMBER,CORAL];
+  const st={pts:[],fits:[],all:null,s:0};
+  (function build(){
+    const r=rng(31);
+    for(let g=0;g<4;g++){
+      const cx=2.2+2.1*g,cy=172+30*g,grp=[];
+      for(let i=0;i<45;i++){const x=clamp(cx+0.95*gauss(r),0.2,10.8),y=cy-7*(x-cx)+9*gauss(r);grp.push({x:x,y:y,g:g})}
+      st.fits.push({f:ols(grp),lo:Math.min.apply(null,grp.map(p=>p.x)),hi:Math.max.apply(null,grp.map(p=>p.x))});
+      st.pts=st.pts.concat(grp);
+    }
+    st.all=ols(st.pts);
+  })();
+  const within=mean(st.fits.map(f=>f.f.m));
+  const sgn=v=>(v>0?'+':'\u2212')+Math.abs(v).toFixed(1);
+  scenes.push({
+    kicker:'Aggregation',title:'Every group can point one way while the total points the other.',
+    lines:['180 people. More weekly exercise goes with higher cholesterol. Should they stop exercising?',
+           'Color them by age. Inside every age group, more exercise goes with lower cholesterol.',
+           'Older people here exercise more and have higher cholesterol. Age was steering both numbers.'],
+    notes:'This is Simpson\u2019s paradox, shown with illustrative data. It appears in real admissions, treatment, and performance figures. A pooled trend can reverse once you split by a variable that drives both sides. Always ask what the totals are mixing together.',
+    readout(_,step){return step>=1?[sgn(within),'mg/dL per weekly hour, the average trend inside each age group']:[sgn(st.all.m),'mg/dL per weekly hour, everyone pooled together']},
+    draw(c,dt,t,step){
+      st.s=chase(st.s,step>=1?1:0,dt,3.5);
+      const xa=X(0),xb=X(11),yb=Y(130);
+      seg(c,xa,yb,xb,yb,MUTE,1.5);seg(c,xa,yb,xa,Y(300),MUTE,1.5);
+      for(let v=0;v<=10;v+=2){seg(c,X(v),yb,X(v),yb+8,MUTE,1);T(c,''+v,X(v),yb+26,{size:13,color:MUTE,align:'center',mono:true})}
+      T(c,'hours of exercise per week',(xa+xb)/2,yb+52,{size:14,color:MUTE,align:'center'});
+      for(let v=150;v<=300;v+=50){seg(c,xa-8,Y(v),xa,Y(v),MUTE,1);T(c,''+v,xa-14,Y(v)+5,{size:13,color:MUTE,align:'right',mono:true})}
+      T(c,'cholesterol, mg/dL (illustrative data)',xa-4,Y(300)-18,{size:14,color:MUTE});
+      for(const p of st.pts){
+        dot(c,X(p.x),Y(p.y),4.5,PAPER,.6*(1-st.s));
+        if(st.s>0.01)dot(c,X(p.x),Y(p.y),4.5,cols[p.g],.9*st.s);
+      }
+      const k=clamp(t/1.2,0,1),a=st.all;
+      seg(c,X(0.3),Y(a.m*0.3+a.b),X(lerp(0.3,10.7,k)),Y(a.m*lerp(0.3,10.7,k)+a.b),PAPER,3,1-.75*st.s,st.s>.5?[8,7]:null);
+      if(st.s<0.5)T(c,'pooled trend: up',X(7.2),Y(a.m*7.2+a.b)-70,{size:15,color:PAPER,w:600,a:1-st.s*2});
+      if(st.s>0.01)st.fits.forEach((f,g)=>{
+        const hi=lerp(f.lo,f.hi,st.s);
+        seg(c,X(f.lo),Y(f.f.m*f.lo+f.f.b),X(hi),Y(f.f.m*hi+f.f.b),cols[g],3.5,st.s);
+        T(c,names[g],X(f.lo)-6,Y(f.f.m*f.lo+f.f.b)-30,{size:14,color:cols[g],w:600,a:st.s});
+      });
+    }
+  });
+})();
+
+/* ---------- 7. regression to the mean ---------- */
+(function(){
+  const xL=R.x+250,xR=R.x+610,Y=s=>R.y+R.h-60-(clamp(s,22,78)-22)/56*(R.h-130);
+  const st={pp:[],m:0,seed:5,top:[0,0],bot:[0,0]};
+  function build(){
+    const r=rng(st.seed);st.pp=[];
+    for(let i=0;i<120;i++){const sk=gauss(r);st.pp.push({a:50+7*(sk+gauss(r)),b:50+7*(sk+gauss(r)),j:(r()-.5)*30,g:0})}
+    const s=st.pp.slice().sort((p,q)=>q.a-p.a);
+    s.forEach((p,i)=>p.g=i<15?1:i>=105?2:0);
+    const tp=st.pp.filter(p=>p.g===1),bt=st.pp.filter(p=>p.g===2);
+    st.top=[mean(tp.map(p=>p.a)),mean(tp.map(p=>p.b))];st.bot=[mean(bt.map(p=>p.a)),mean(bt.map(p=>p.b))];
+    st.m=0;
+  }
+  build();
+  scenes.push({
+    kicker:'Regression to the mean',title:'After an extreme result, expect an ordinary one.',
+    lines:['120 people take a test. Each score is part skill and part luck.',
+           'Mark the top 15 and the bottom 15.',
+           'Test everyone again. Both groups drift back toward the middle.',
+           'Nobody was coached or punished in between. Their luck simply did not repeat.'],
+    notes:'This is why praise seems to backfire and criticism seems to work, why the worst month is followed by a better one, and why a fix applied after a spike always appears to help. Before crediting an intervention, ask what would have happened with no intervention at all.',
+    action:{label:'New group of 120',fn(){st.seed++;build()}},
+    readout(_,step){return step>=2?[st.top[0].toFixed(1)+' \u2192 '+st.top[1].toFixed(1),'top 15, first test to second. Bottom 15: '+st.bot[0].toFixed(1)+' \u2192 '+st.bot[1].toFixed(1)]:[st.top[0].toFixed(1),'average first score of the top 15. Everyone averages 50.']},
+    draw(c,dt,t,step){
+      st.m=chase(st.m,step>=2?1:0,dt,1.6);
+      const hi=step>=1;
+      seg(c,xL,Y(22),xL,Y(78),MUTE,1.5);seg(c,xR,Y(22),xR,Y(78),MUTE,1.5,.3+.7*st.m);
+      T(c,'first test',xL,Y(78)-22,{size:15,color:PAPER,align:'center',w:600});
+      T(c,'second test',xR,Y(78)-22,{size:15,color:PAPER,align:'center',w:600,a:.3+.7*st.m});
+      seg(c,xL-120,Y(50),xR+120,Y(50),TEAL,1,.5,[5,6]);
+      T(c,'overall average 50',xR+124,Y(50)+5,{size:13,color:MUTE});
+      for(const p of st.pp){
+        const col=hi&&p.g===1?AMBER:hi&&p.g===2?TEAL:PAPER,strong=hi&&p.g>0;
+        const xa=xL+p.j,ya=Y(p.a),xc=lerp(xa,xR+p.j,st.m),yc=lerp(ya,Y(p.b),st.m);
+        if(st.m>0.01)seg(c,xa,ya,xc,yc,col,strong?1.6:1,strong?.6:.09);
+        dot(c,xa,ya,strong?5:4,col,strong?(st.m>0.01?.45:1):(hi?.25:.6));
+        if(st.m>0.01)dot(c,xc,yc,strong?5:4,col,strong?1:.3);
+      }
+      if(hi){
+        T(c,'top 15: '+st.top[0].toFixed(1),xL-46,Y(st.top[0])+5,{size:15,color:AMBER,align:'right',mono:true,w:600});
+        T(c,'bottom 15: '+st.bot[0].toFixed(1),xL-46,Y(st.bot[0])+5,{size:15,color:TEAL,align:'right',mono:true,w:600});
+      }
+      if(st.m>0.85){
+        const a=(st.m-0.85)/0.15;
+        T(c,st.top[1].toFixed(1),xR+46,Y(st.top[1])+5,{size:15,color:AMBER,mono:true,w:600,a:a});
+        T(c,st.bot[1].toFixed(1),xR+46,Y(st.bot[1])+5,{size:15,color:TEAL,mono:true,w:600,a:a});
+      }
+    }
+  });
+})();
+
+/* ---------- 8. multiple comparisons ---------- */
+(function(){
+  const CW=80,CH=66,ox=R.x+10,oy=R.y+14;
+  const st={z:[],sig:0,seed:30,runT:0,all:0,allSig:0,f:0};
+  function roll(){const r=rng(st.seed);st.z=[];for(let i=0;i<100;i++)st.z.push(gauss(r));st.sig=st.z.filter(z=>Math.abs(z)>1.96).length;st.all+=100;st.allSig+=st.sig;st.runT=0;st.ping=[]}
+  roll();
+  scenes.push({
+    kicker:'Multiple comparisons',title:'Look in enough places and chance will hand you a finding.',
+    lines:['One study of a pill that does nothing. It still has a 5% chance of looking statistically significant.',
+           'So run a hundred studies of nothing. A handful light up.',
+           'Report only the ones that lit up, and nothing starts to look like something.'],
+    notes:'Every cell compares two groups that are truly identical. The usual 5% threshold means one false alarm in twenty by design. Slice any dataset by enough months, yards, routes, or subgroups and something will cross the line. Ask how many comparisons were made before this one was shown to you.',
+    action:{label:'Run 100 more studies',fn(){st.seed++;roll()}},
+    enter(){st.ping=[];st.runT=0},
+    readout(_,step){return step>=1?[st.sig+' of 100','false findings in this run. All runs so far: '+st.allSig+' of '+fmt(st.all)+'.']:['5%','chance that one study of nothing crosses p < 0.05']},
+    draw(c,dt,t,step){
+      if(step>=1)st.runT+=dt;
+      st.f=chase(st.f,step>=2?1:0,dt,3);
+      for(let i=0;i<100;i++){
+        const row=Math.floor(i/10),col=i%10,x=ox+col*CW,y=oy+row*CH,w=CW-8,h=CH-8,z=st.z[i];
+        const done=(i===0&&step===0&&t>0.9)||(step>=1&&st.runT>(row+col)*0.07+0.1);
+        const sig=done&&Math.abs(z)>1.96,a=sig?1:1-.9*st.f;
+        if(sig&&!st.ping[i]){st.ping[i]=1;sfx.ping(col)}
+        rrect(c,x,y,w,h,6);
+        c.globalAlpha=a;c.fillStyle=sig?'rgba(243,178,62,.16)':PANEL;c.fill();
+        c.strokeStyle=sig?AMBER:LINE;c.lineWidth=sig?2:1;c.stroke();c.globalAlpha=1;
+        if(!done)continue;
+        const base=y+h-9,h1=22,h2=clamp(22+z*7.5,4,42);
+        c.globalAlpha=a;c.fillStyle=MUTE;c.fillRect(x+8,base-h1,9,h1);
+        c.fillStyle=sig?AMBER:PAPER;c.fillRect(x+20,base-h2,9,h2);c.globalAlpha=1;
+        const p=2*(1-phi(Math.abs(z)));
+        T(c,p<0.01?'<.01':p.toFixed(2).slice(1),x+w-7,y+19,{size:13,color:sig?AMBER:MUTE,align:'right',mono:true,w:sig?700:400,a:a});
+      }
+      T(c,'Grey bar: untreated group. Light bar: treated group. The number is the p-value. The pill does nothing in every study.',ox,oy+10*CH+14,{size:14,color:MUTE});
+    }
+  });
+})();
+
+/* ---------- 9. polls and margins ---------- */
+(function(){
+  const NS=[100,250,500,1000,2000,4000,10000],X=v=>R.x+40+(v-0.35)/0.30*(R.w-80),rowY=i=>R.y+62+i*9.6;
+  const st={z:[],seed:40,ni:3,se:Math.sqrt(0.25/1000),iv:0};
+  function roll(){const r=rng(st.seed);st.z=[];for(let i=0;i<60;i++)st.z.push(gauss(r))}
+  roll();
+  scenes.push({
+    kicker:'Uncertainty',title:'Every estimate is a range wearing a single number.',
+    lines:['Sixty polls of the same country on the same day. True support is exactly 50%.',
+           'Draw each poll as the range it really is. A few miss the truth completely.',
+           'Want half the uncertainty? You need four times the people. Try it.'],
+    notes:'A two point lead inside a three point margin is not a lead. The same holds for a monthly rate, a satisfaction score, or a sample audit. Ask for the range, and remember the price of precision: four times the sample buys only half the error.',
+    action:{label:'Run 60 new polls',fn(){st.seed++;roll()}},
+    controls:'<label for="n-range">People per poll <input id="n-range" type="range" min="0" max="6" step="1" value="3"><output id="n-out">1,000</output></label>',
+    bind(el){
+      const inp=el.querySelector('#n-range'),out=el.querySelector('#n-out');
+      inp.value=st.ni;out.textContent=fmt(NS[st.ni]);
+      inp.addEventListener('input',()=>{st.ni=+inp.value;out.textContent=fmt(NS[st.ni]);sfx.tick(st.ni+3)});
+    },
+    readout(){
+      const miss=st.z.filter(z=>Math.abs(z)>1.96).length;
+      return ['\u00b1'+(196*Math.sqrt(0.25/NS[st.ni])).toFixed(1)+' pts','margin of error with '+fmt(NS[st.ni])+' people. '+miss+' of these 60 polls miss the truth.'];
+    },
+    draw(c,dt,t,step){
+      st.se=chase(st.se,Math.sqrt(0.25/NS[st.ni]),dt,5);st.iv=chase(st.iv,step>=1?1:0,dt,3);
+      const yb=rowY(60)+8;
+      seg(c,X(0.35),yb,X(0.65),yb,MUTE,1.5);
+      [0.35,0.40,0.45,0.50,0.55,0.60,0.65].forEach(v=>{seg(c,X(v),yb,X(v),yb+8,MUTE,1);T(c,Math.round(v*100)+'%',X(v),yb+26,{size:13,color:MUTE,align:'center',mono:true})});
+      T(c,'support measured by each poll',X(0.5),yb+52,{size:14,color:MUTE,align:'center'});
+      seg(c,X(0.5),R.y+40,X(0.5),yb,TEAL,2,.9,[6,6]);
+      T(c,'true value 50%',X(0.5)+10,R.y+34,{size:14,color:TEAL,w:600});
+      c.save();c.beginPath();c.rect(X(0.35),R.y+40,X(0.65)-X(0.35),yb-R.y-40);c.clip();
+      for(let i=0;i<60;i++){
+        const est=0.5+st.z[i]*st.se,half=1.96*st.se*st.iv,miss=Math.abs(st.z[i])>1.96&&st.iv>0.5,y=rowY(i);
+        if(half>0.0005)seg(c,X(est-half),y,X(est+half),y,miss?CORAL:PAPER,2.5,miss?1:.45);
+        dot(c,X(est),y,3.6,miss?CORAL:PAPER,1);
+      }
+      c.restore();
+    }
+  });
+})();
+
+/* ---------- 10. denominators ---------- */
+(function(){
+  const N=100,SP=6.4,ox=R.x+(R.w-N*SP)/2,oy=R.y+22,A=[37,58],B=[71,22];
+  const P=d=>[ox+d[0]*SP+SP/2,oy+d[1]*SP+SP/2];
+  const st={b:0,s1:0,s2:0};
+  scenes.push({
+    kicker:'Denominators',title:'Doubling a tiny risk leaves a tiny risk.',
+    lines:['Ten thousand people. In a normal year, one of them gets the illness.',
+           'Among people who eat the suspect food, it is two. The headline writes itself.',
+           'Same fact, other frame: one extra case per 10,000 people. Both are true. Only one tells you what to do.'],
+    notes:'A percentage change with no starting point cannot be judged. The same trap runs the other way: a count with no denominator, such as twelve incidents, means nothing until you know twelve out of how many trips, miles, or days. Frequency needs outcome and base before it means anything.',
+    readout(_,step){return step===0?['1 in 10,000','baseline risk']:step===1?['+100%','relative risk, the number in the headline']:['+0.01 pts','absolute risk, from 0.01% to 0.02%']},
+    draw(c,dt,t,step){
+      st.b=chase(st.b,step>=1?1:0,dt,5);st.s1=chase(st.s1,step===1?1:step>=2?.13:0,dt,5);st.s2=chase(st.s2,step>=2?1:0,dt,5);
+      c.fillStyle=PAPER;c.globalAlpha=.17;c.beginPath();
+      for(let j=0;j<N;j++)for(let i=0;i<N;i++)c.rect(ox+i*SP+1.6,oy+j*SP+1.6,3.2,3.2);
+      c.fill();c.globalAlpha=1;
+      const pulse=.5+.5*Math.sin(t*4);
+      [[A,1],[B,st.b]].forEach(e=>{
+        if(e[1]<0.01)return;const p=P(e[0]);
+        c.strokeStyle=CORAL;c.lineWidth=2;c.globalAlpha=e[1]*(.3+.5*pulse);c.beginPath();c.arc(p[0],p[1],14+6*pulse,0,6.2832);c.stroke();c.globalAlpha=1;
+        dot(c,p[0],p[1],7,CORAL,e[1]);
+      });
+      const cx=ox+N*SP/2,cy=oy+N*SP/2;
+      if(st.s1>0.01){
+        c.save();c.translate(cx,cy-30);c.rotate(-0.09);c.globalAlpha=st.s1;
+        c.fillStyle=INK;c.fillRect(-330,-74,660,136);c.strokeStyle=CORAL;c.lineWidth=5;c.strokeRect(-330,-74,660,136);
+        c.font='700 84px '+DISPLAY;c.fillStyle=CORAL;c.textAlign='center';c.textBaseline='middle';c.fillText('RISK DOUBLES',0,0);
+        c.restore();c.globalAlpha=1;
+      }
+      if(st.s2>0.01){
+        c.globalAlpha=st.s2;c.fillStyle=INK;c.fillRect(cx-290,cy+92,580,74);c.strokeStyle=TEAL;c.lineWidth=2;c.strokeRect(cx-290,cy+92,580,74);c.globalAlpha=1;
+        T(c,'1 extra case. 9,998 people unaffected.',cx,cy+138,{size:26,color:TEAL,align:'center',w:600,a:st.s2});
+      }
+      T(c,'each square is one person',ox,oy+N*SP+22,{size:14,color:MUTE});
+    }
+  });
+})();
+
+/* ---------- 11. close ---------- */
+(function(){
+  const rain=makeRain(77);
+  scenes.push({
+    wide:true,kicker:'Before you believe it',title:'Four questions for any number.',
+    lines:['Out of how many?','Compared to what?','Who or what never made it into the count?','What would chance alone have produced?','The number is never alone. Ask who came with it.'],
+    notes:'Denominators and base rates. Medians and comparison groups. Survivorship and selection. Small samples, repeated looks, and regression to the mean. Four questions cover all ten experiments, and none of them needs a formula.',
+    readout(){return ['','The narration is an AI-generated voice.']},
+    draw(c,dt){rain.draw(c,dt,H-70,200)}
+  });
+})();
+
+/* ---------- narration script and per-scene sounds ---------- */
+const SAY=[
+ ['The number is never alone. This is a talk about why statistical understanding matters, told through ten live experiments. Every dot falling behind this title is random. The pile they make is not.'],
+ ['Here is a board of pegs. Each ball bounces left or right at every peg, like a coin flip. Watch one ball. Nobody can say where it will land.',
+  'Now pour thousands. Each ball is still unpredictable, yet the pile takes the same shape every single time.',
+  'That curve was drawn by arithmetic before a single ball fell. Statistics is the craft of knowing when you are looking at one ball, and when you are looking at the pile.'],
+ ['Forty-one people and their incomes. The mean and the median sit close together, and either one describes the room fairly.',
+  'Now one of them becomes a billionaire. Watch the mean.',
+  'The mean is now in the millions, and forty of the forty-one people earn less than it. The median never moved. When someone quotes an average, ask which average, and ask for the spread.'],
+ ['Three hundred towns. Every one has exactly the same true rate of an illness, ten percent. The only thing that differs is how many people live there.',
+  'Rank them anyway. The twelve healthiest towns and the twelve sickest towns are nearly all tiny.',
+  'Nothing is different about those towns. Small counts swing wide, and large counts cannot. Before anyone explains a best or worst list, ask how many cases each entry rests on.'],
+ ['One thousand people take a test. It catches ninety percent of real cases, and it wrongly flags nine percent of healthy people. That sounds like a good test.',
+  'The condition is rare. Only ten of the thousand have it.',
+  'The test flags ninety-eight people.',
+  'Line them up. Only nine of the ninety-eight are sick. A positive result means about a nine percent chance, not ninety. The meaning of an alarm depends on how rare the thing is.'],
+ ['In the Second World War, bombers came home covered in bullet holes like these. The question was where to add armor.',
+  'The obvious answer is where the holes are. That answer is wrong. These planes took those hits and still flew home.',
+  'The planes hit in the engines or the cockpit never came back to be counted. The armor goes where the holes are missing. Whenever you hold data, ask what never reached you.'],
+ ['One hundred eighty people. The more they exercise, the higher their cholesterol. Should they stop exercising?',
+  'Color them by age. Inside every single age group, more exercise goes with lower cholesterol.',
+  'Older people in this group exercise more and also have higher cholesterol. Age was steering both numbers. A total can point the opposite way from every part inside it.'],
+ ['One hundred twenty people take a test. Each score is part skill and part luck.',
+  'Mark the top fifteen and the bottom fifteen.',
+  'Now test everyone again. The top group falls back. The bottom group rises.',
+  'Nobody was coached or punished in between. Their luck simply did not repeat. Before you credit a fix that followed a bad month, ask what would have happened with no fix at all.'],
+ ['Here is one study of a pill that does nothing. By the usual standard, it still has a five percent chance of looking statistically significant.',
+  'So run a hundred studies of nothing. A handful light up.',
+  'Report only the ones that lit up, and nothing starts to look like something. Always ask how many comparisons were made before this one was shown to you.'],
+ ['Sixty polls of the same country on the same day. True support is exactly fifty percent. No two polls agree.',
+  'Draw each poll as the range it really is. Most ranges cover the truth. A few miss it completely.',
+  'To cut the uncertainty in half, you need four times as many people. A two point lead inside a three point margin is not a lead.'],
+ ['Ten thousand people. In a normal year, one of them gets the illness.',
+  'Among people who eat the suspect food, it is two. Risk doubles. The headline writes itself.',
+  'Here is the same fact in another frame. One extra case per ten thousand people. Both statements are true. Only one tells you what to do.'],
+ ['So here are four questions for any number. First. Out of how many?','Second. Compared to what?','Third. Who or what never made it into the count?','Fourth. What would chance alone have produced?','The number is never alone. Ask who came with it.']
+];
+const HOLD={1:[1.5,4,1.5],2:[1.2,3,1.5]}; // extra seconds after the voice, where an animation needs time
+const SOUND={
+ 3(s){if(s===1){tone(988,0.5,'sine',0.06);tone(330,0.6,'sine',0.07,0.12)}else if(s===2)sfx.whoosh(0.6);else sfx.step()},
+ 4(s){if(s===1)[0,1,2].forEach(i=>tone(523.25,0.14,'sine',0.06,i*0.11));else if(s===2)[0,1,2,3,4,5,6,7].forEach(i=>tone(880*Math.pow(2,PENTA[i]/12),0.12,'sine',0.035,i*0.05));else if(s===3)sfx.whoosh(0.7);else sfx.step()},
+ 5(s){if(s===2){tone(65.4,3,'triangle',0.12);tone(98,3,'sine',0.06)}else sfx.step()},
+ 6(s){if(s===1)[784,659.25,587.33,493.88].forEach((f,i)=>tone(f,0.5,'sine',0.06,i*0.13));else sfx.step()},
+ 7(s){if(s===2)sfx.whoosh(1.2);else sfx.step()},
+ 10(s){if(s===1)sfx.stamp();else if(s===2)sfx.bell(880);else sfx.step()},
+ 11(s){sfx.bell([392,440,523.25,587.33,783.99][s]||392)}
+};
+scenes.forEach((s,i)=>{s.say=SAY[i];s.hold=HOLD[i];if(SOUND[i])s.sound=SOUND[i]});
+
+/* narrated auto-play. Voice order: Edge Natural voices (these send the narration text to Microsoft),
+   then a voice installed on the device, then whatever the browser offers by default.
+   The live voice is only used when a recorded clip is missing or blocked. */
+const NAR={on:false,timer:null,wd:null,token:0,text:'',us:[],clips:true,misses:0};
+/* recorded narration: one clip per click, named slide-step such as 04-02.mp3, in the same folder as this page */
+const CLIP=new Audio();CLIP.preload='auto';
+const synth=window.speechSynthesis||null;
+function pickVoice(){
+  if(!synth)return null;
+  let vs=[];try{vs=synth.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}
+  const us=vs.filter(v=>/en[-_]US/i.test(v.lang)),nat=v=>/Natural/i.test(v.name);
+  return us.find(v=>nat(v)&&/Ava|Andrew|Aria|Jenny|Guy/i.test(v.name))||us.find(nat)||vs.find(nat)
+    ||us.find(v=>v.localService&&/Mark|David|Zira|Samantha|Alex/i.test(v.name))||us.find(v=>v.localService)||vs.find(v=>v.localService)
+    ||us[0]||vs[0]||null;
+}
+if(synth){try{synth.getVoices();synth.addEventListener('voiceschanged',()=>{})}catch(e){}}
+function speakStep(){
+  clearTimeout(NAR.timer);clearTimeout(NAR.wd);
+  const sc=scenes[cur],text=(sc.say&&sc.say[step])||sc.lines[step],tok=++NAR.token;
+  NAR.text=text;renderNotes();
+  if(AU.ctx)AU.mus.gain.setTargetAtTime(0.22,AU.ctx.currentTime,0.4);
+  let fired=false;
+  const done=()=>{
+    if(fired||tok!==NAR.token||!NAR.on)return;fired=true;clearTimeout(NAR.wd);
+    const hold=((sc.hold&&sc.hold[step])||1.1)*1000;
+    NAR.timer=setTimeout(()=>{
+      if(tok!==NAR.token||!NAR.on)return;
+      if(cur===scenes.length-1&&step===sc.lines.length-1){setPlay(false);return}
+      next();
+    },hold);
+  };
+  const est=text.split(/\s+/).length/2.5*1000;
+  const speakLive=()=>{
+    if(tok!==NAR.token||!NAR.on)return;
+    clearTimeout(NAR.wd);
+    const v=pickVoice();
+    if(synth){
+      try{
+        // one sentence per utterance: some browsers cut off long passages
+        const parts=text.match(/[^.?!]+[.?!]+/g)||[text];NAR.us=[];
+        parts.forEach((p,i)=>{
+          const u=new SpeechSynthesisUtterance(p.trim());
+          if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';
+          u.rate=0.97;u.onerror=done;if(i===parts.length-1)u.onend=done;
+          NAR.us.push(u);synth.speak(u);
+        });
+        NAR.wd=setTimeout(done,est*2+4000);
+      }catch(e){NAR.wd=setTimeout(done,est+600)}
+    }else NAR.wd=setTimeout(done,est+600);
+  };
+  try{if(synth&&(synth.speaking||synth.pending))synth.cancel()}catch(e){}
+  if(!NAR.clips){speakLive();return}
+  // recorded clip first. If it is missing or blocked, use the live voice instead.
+  let failed=false;
+  const fail=()=>{
+    if(failed||tok!==NAR.token)return;failed=true;
+    if(++NAR.misses>=2)NAR.clips=false;
+    speakLive();
+  };
+  CLIP.onended=done;CLIP.onerror=fail;
+  CLIP.onloadedmetadata=()=>{if(tok===NAR.token&&isFinite(CLIP.duration)){clearTimeout(NAR.wd);NAR.wd=setTimeout(done,CLIP.duration*1000+3000)}};
+  CLIP.src=String(cur).padStart(2,'0')+'-'+String(step).padStart(2,'0')+'.mp3';
+  NAR.wd=setTimeout(done,est*2+6000);
+  try{const p=CLIP.play();if(p&&p.catch)p.catch(fail)}catch(e){fail()}
+}
+function setPlay(on){
+  NAR.on=on;NAR.token++;clearTimeout(NAR.timer);clearTimeout(NAR.wd);
+  document.getElementById('play').textContent=on?'Pause':'Play';
+  if(on)speakStep();
+  else{
+    try{if(synth)synth.cancel()}catch(e){}
+    try{CLIP.pause()}catch(e){}
+    if(AU.ctx)AU.mus.gain.setTargetAtTime(0.5,AU.ctx.currentTime,0.6);
+    renderNotes();
+  }
+}
+
+/* ---------- deck engine ---------- */
+const el={copy:document.getElementById('copy'),kicker:document.getElementById('kicker'),title:document.getElementById('title'),
+  lines:document.getElementById('lines'),big:document.querySelector('#readout .big'),small:document.querySelector('#readout .small'),
+  controls:document.getElementById('controls'),count:document.getElementById('count'),ticks:document.getElementById('ticks'),notes:document.getElementById('notes')};
+let cur=0,step=0,tScene=0,lastBig=null,lastSmall=null,notesOn=false;
+
+scenes.forEach((s,i)=>{
+  const b=document.createElement('button');
+  b.setAttribute('aria-label','Go to slide '+(i+1)+': '+s.kicker);
+  b.addEventListener('click',()=>go(i,0));
+  el.ticks.appendChild(b);
+});
+
+function renderLines(){
+  [].forEach.call(el.lines.children,(p,i)=>{p.className='ln'+(i===step?' on':i<step?' past':'')});
+}
+function renderNotes(){
+  el.notes.hidden=!(notesOn||NAR.on);
+  if(NAR.on){el.notes.innerHTML='<b>NARRATION</b>';el.notes.appendChild(document.createTextNode(NAR.text))}
+  else if(notesOn){el.notes.innerHTML='<b>SPEAKER NOTES</b>';el.notes.appendChild(document.createTextNode(scenes[cur].notes))}
+}
+function go(i,s){
+  cur=clamp(i,0,scenes.length-1);const sc=scenes[cur];
+  step=clamp(s||0,0,sc.lines.length-1);tScene=0;lastBig=lastSmall=null;
+  el.copy.className=sc.wide?'wide':'';
+  el.kicker.textContent=sc.kicker;el.title.textContent=sc.title;
+  el.lines.innerHTML='';
+  sc.lines.forEach(txt=>{const p=document.createElement('p');p.textContent=txt;el.lines.appendChild(p)});
+  el.big.textContent='';el.small.textContent='';
+  el.controls.innerHTML=sc.controls||'';
+  if(sc.action){const b=document.createElement('button');b.id='action-btn';b.textContent=sc.action.label;b.addEventListener('click',()=>{sfx.whoosh(0.3);sc.action.fn()});el.controls.appendChild(b)}
+  if(sc.bind)sc.bind(el.controls);
+  el.count.textContent=cur===0?'':String(cur).padStart(2,'0')+' / '+String(scenes.length-1).padStart(2,'0');
+  [].forEach.call(el.ticks.children,(b,k)=>{b.className=k===cur?'here':k<cur?'done':''});
+  if(sc.enter)sc.enter();
+  if(sc.onStep)sc.onStep(step);
+  renderLines();renderNotes();
+  sfx.drone(0,0);sfx.scene();if(NAR.on)speakStep();
+  try{history.replaceState(null,'','#s'+cur)}catch(e){}
+}
+function setStep(s){step=s;const sc=scenes[cur];if(sc.onStep)sc.onStep(step);renderLines();if(sc.sound)sc.sound(step);else sfx.step();if(NAR.on)speakStep()}
+function next(){const sc=scenes[cur];if(step<sc.lines.length-1)setStep(step+1);else if(cur<scenes.length-1)go(cur+1,0)}
+function prev(){if(step>0)setStep(step-1);else if(cur>0)go(cur-1,scenes[cur-1].lines.length-1)}
+
+document.getElementById('next').addEventListener('click',next);
+document.getElementById('prev').addEventListener('click',prev);
+document.getElementById('play').addEventListener('click',()=>setPlay(!NAR.on));
+document.getElementById('mute').addEventListener('click',()=>setSound(!AU.on));
+window.addEventListener('keydown',e=>{
+  if(e.target&&e.target.tagName==='INPUT'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))return;
+  const k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'||k===' '||k==='Enter'){e.preventDefault();next()}
+  else if(k==='ArrowLeft'||k==='PageUp'||k==='Backspace'){e.preventDefault();prev()}
+  else if(k==='Home')go(0,0);
+  else if(k==='End')go(scenes.length-1,0);
+  else if(k==='n'||k==='N'){notesOn=!notesOn;renderNotes()}
+  else if(k==='r'||k==='R'){const a=scenes[cur].action;if(a){sfx.whoosh(0.3);a.fn()}}
+  else if(k==='m'||k==='M')setSound(!AU.on)
+  else if(k==='p'||k==='P')setPlay(!NAR.on)
+  else if(k==='f'||k==='F'){
+    try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(err){}
+  }
+});
+
+/* pointer input in stage coordinates */
+let dragging=false;
+const pt=e=>({x:(e.clientX-OX)/S,y:(e.clientY-OY)/S});
+cv.addEventListener('pointerdown',e=>{
+  const sc=scenes[cur],p=pt(e);
+  if(sc.down&&sc.down(p.x,p.y)){dragging=true;try{cv.setPointerCapture(e.pointerId)}catch(err){}}
+});
+cv.addEventListener('pointermove',e=>{const sc=scenes[cur],p=pt(e);if(dragging&&sc.move)sc.move(p.x,p.y)});
+function endDrag(){if(dragging){dragging=false;const sc=scenes[cur];if(sc.up)sc.up()}}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+
+/* frame loop */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.05,Math.max(0,(now-last)/1000));last=now;tScene+=dt;
+  const sc=scenes[cur];
+  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
+  ctx.fillStyle=INK;ctx.fillRect(0,0,cv.width,cv.height);
+  const g=ctx.createRadialGradient(cv.width*.68,cv.height*.45,0,cv.width*.68,cv.height*.45,cv.width*.6);
+  g.addColorStop(0,'rgba(60,84,128,.22)');g.addColorStop(1,'rgba(13,20,32,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(DPR*S,0,0,DPR*S,DPR*OX,DPR*OY);
+  sc.draw(ctx,dt,tScene,step);
+  const fade=clamp(tScene/0.45,0,1);
+  if(fade<1){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1-fade;ctx.fillStyle=INK;ctx.fillRect(0,0,cv.width,cv.height);ctx.globalAlpha=1}
+  if(sc.readout){
+    const r=sc.readout(tScene,step);
+    if(r[0]!==lastBig){lastBig=r[0];el.big.textContent=r[0]}
+    if(r[1]!==lastSmall){lastSmall=r[1];el.small.textContent=r[1]}
+  }
+  requestAnimationFrame(frame);
+}
+
+/* start: honor a #s3 or #s3-2 link, and keep the place across a page refresh */
+function fromHash(){const m=/^#s(\d+)(?:-(\d+))?$/.exec(location.hash);return m?{i:+m[1],s:+(m[2]||0)}:null}
+const h0=fromHash();
+go(h0?h0.i:0,h0?h0.s:0);
+window.addEventListener('hashchange',()=>{const h=fromHash();if(h&&h.i!==cur)go(h.i,h.s)});
+const hot=window.claude&&window.claude.hot;
+if(hot){
+  try{if(hot.snapshot)hot.snapshot(()=>({i:cur,s:step}));if(hot.ready)hot.ready(d=>{if(d&&typeof d.i==='number'&&!h0)go(d.i,d.s|0)})}catch(e){}
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
